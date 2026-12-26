@@ -172,8 +172,84 @@ el.onpointerup=el.onpointercancel=e=>pts.delete(e.pointerId)
 el.onpointermove=e=>{let p=pts.get(e.pointerId);if(!p)return;let d=pts.size===2&&dist();pts.set(e.pointerId,e);if(d){zoom=clamp(zoom*dist()/d,.55,2.6);size()}else{yaw+=(e.x-p.x)*.014;tilt=clamp(tilt+(e.y-p.y)*.008,-.25,1.1)}}
 el.onwheel=e=>{zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.55,2.6);size()}
 const ease=x=>.5-.5*cos(pi*clamp(x,0,1))
+// Male keunjeol. Positions in character-local space, +X is his left.
+// time, pelvis height/depth, torso pitch, stacked palm height/depth, head pitch
+const bowKeys=[
+ [0,1.76,0,0,2.20,.40,0],
+ [.55,1.76,0,0,2.20,.40,.09],
+ [1.05,1.76,0,.25,2.19,.51,.12],
+ [1.85,1.15,-.25,1.67,.127,.97,-.10],
+ [2.33,.98,-.20,1.30,.127,.97,-.16],
+ [2.8,.98,-.20,1.30,.127,.97,-.16],
+ [3.42,.59,-.72,1.265,.127,.97,-.13],
+ [4.36,.59,-.72,1.57,.127,.97,.12],
+ [5.65,.59,-.72,1.57,.127,.97,.12],
+ [6.45,.59,-.72,1.265,.127,.97,-.13],
+ [7,.98,-.20,1.30,.127,.97,-.16],
+ [7.53,.98,-.20,1.30,.127,.97,-.16],
+ [8,.98,-.20,.86,1.015,.59,-.07],
+ [8.45,1.25,-.16,.61,1.11,.49,-.04],
+ [9.18,1.76,0,.13,2.20,.45,.08],
+ [9.55,1.76,0,.25,2.19,.51,.12],
+ [10,1.76,0,0,2.20,.40,.04],
+ [10.5,1.76,0,0,2.20,.40,0]
+]
+const V=T.Vector3,down=new V(0,-1,0)
+for(const [u,e,s] of arms){
+ e.palm=g(e,0,-.52)
+ for(const obj of e.children.slice(2,4)){e.palm.add(obj);obj.position.y+=.52}
+}
+for(const [l,k] of legs){
+ k.shoe=g(k,0,-.815)
+ for(const obj of k.children.slice(2,4)){k.shoe.add(obj);obj.position.y+=.815}
+}
+function keunjeol(t){
+ const ramp=(a,b)=>ease((t-a)/(b-a)),hold=ramp(0,.55)-ramp(10,10.5)
+ let n=1
+ while(n<bowKeys.length-1&&t>bowKeys[n][0])n++
+ let a=bowKeys[n-1],b=bowKeys[n],mix=ramp(a[0],b[0])
+ let [,y,z,pitch,hy,hz,nod]=a.map((v,i)=>v+(b[i]-v)*mix)
+ hip.position.set(0,y,z);body.rotation.x=pitch;head.rotation.x=nod
+ const support=ramp(7.53,8)-ramp(8.45,9.18)
+
+ const deep=ramp(3.42,4.36)-ramp(5.65,6.45)
+ shadow.position.z=z*.4
+ for(const [l,k,s] of legs){
+  const folded=s>0?ramp(1.85,2.33)-ramp(8,8.92):ramp(2.33,2.8)-ramp(7,7.53)
+  const d=.815,ankleY=.13+.06*folded+.27*sin(pi*folded)
+  let ankleZ=folded*(z+Math.sqrt(Math.max(0,d*d-(y-.19)**2))-d)
+  const dz=ankleZ-z,dy=y-ankleY
+  let half=Math.acos(clamp(Math.hypot(dz,dy)/(2*d),0,1))
+  let thigh=-Math.atan2(dz,dy)-half
+  l.rotation.set(thigh,0,s*.026*(1-hold))
+  k.rotation.x=2*half
+  k.shoe.rotation.x=pi*folded-thigh-2*half
+  k.shoe.position.y=-d
+  k.shoe.rotation.y=s*.29*folded
+ }
+ for(const [u,e,s] of arms){
+  const origin=u.position.clone().applyQuaternion(body.quaternion).add(hip.position)
+  const wrist=new V(s*.139-.205*support,hy+s*.061,hz-.05)
+  const dir=wrist.clone().sub(origin),length=clamp(dir.length(),.05,1.079)
+  dir.normalize()
+  const pole=new V(.44*s,-.47-.55*deep,-1+.62*deep)
+  pole.addScaledVector(dir,-dir.dot(pole)).normalize()
+  const proj=(.56**2-.52**2+length**2)/(2*length)
+  const elbow=dir.clone().multiplyScalar(proj).addScaledVector(pole,Math.sqrt(Math.max(0,.56**2-proj**2)))
+  const upper=new T.Quaternion().setFromUnitVectors(down,elbow.clone().normalize())
+  const fore=new T.Quaternion().setFromUnitVectors(down,dir.multiplyScalar(length).sub(elbow).normalize())
+  const hand=new T.Quaternion().setFromUnitVectors(down,new V(-s,0,.35).normalize())
+  u.quaternion.slerp(body.quaternion.clone().invert().multiply(upper),hold)
+  e.quaternion.slerp(upper.invert().multiply(fore),hold)
+  e.palm.quaternion.slerp(fore.invert().multiply(hand),hold)
+  e.palm.scale.set(1-.42*hold,1,1-.32*hold)
+ }
+ msg.textContent=deep>.5?'Happy New Year 2027':''
+ if(t>=10.5)finish(1)
+}
+
 function frame(now){
- let t=(now-start)/1000,m=mode,a=songs[m],beat=a?a[2].currentTime*a[1]/60:t*2,q=pi*beat,f=sin(q),b=sin(q*2),tr=ease((t-.16)*3),bend=0,kneel=0,spin=0
+ let t=(now-start)/1000,m=mode,a=songs[m],beat=a?a[2].currentTime*a[1]/60:t*2,q=pi*beat,f=sin(q),b=sin(q*2),tr=ease((t-.16)*3),bend=0,spin=0
  fx(t)
  cam.position.set(0,1.91+10*sin(tilt),10*cos(tilt));cam.lookAt(0,1.91,0)
  root.rotation.y=yaw
@@ -181,14 +257,14 @@ function frame(now){
  human.rotation.set(0,0,0);human.position.set(0,0,0);human.scale.setScalar(1)
  hip.position.set(0,1.76,0);hip.rotation.set(0,0,0);body.rotation.set(.012*sin(t*2),0,0);head.rotation.set(.03*sin(t*2),0,0)
  shadow.material.opacity=.14;shadow.position.x=0
- if(m===0||m===1||m===8){
- let k=m===1
- kneel=k?ease((t-.5)/.92)-ease((t-4.2)/.96):0
- bend=k?ease((t-1.42)/.85)-ease((t-3.4)/.8):ease(t/.81)-ease((t-1.8)/.82)
- body.rotation.x=bend*(k?1.56:m===8?pi/2:pi/6);head.rotation.x=k?bend*.16:0
- hip.position.y-=1.25*kneel;hip.position.z=-.59*kneel
- msg.textContent=bend>.25?(k?'Happy New Year 2027':'Thank you for 2026'):''
- if(t>(k?5.3:2.8))finish(m)
+ shadow.position.z=0
+ for(const [,e] of arms){e.palm.quaternion.identity();e.palm.scale.setScalar(1)}
+ for(const [,k] of legs)k.shoe.quaternion.identity()
+ if(m===0||m===8){
+ bend=ease(t/.81)-ease((t-1.8)/.82)
+ body.rotation.x=bend*(m===8?pi/2:pi/6);head.rotation.x=0
+ msg.textContent=bend>.25?'Thank you for 2026':''
+ if(t>2.8)finish(m)
  }
  if(m===2||m===5||m===7){
  hip.position.x=.19*f;hip.position.y-=.085*(1+cos(2*q));body.rotation.z=-.17*f;body.rotation.y=.34*f;head.rotation.z=.23*f
@@ -201,14 +277,13 @@ function frame(now){
  hip.position.y=1.76+.365*spin+.12*Math.abs(sin(phase*pi))*(1-spin);body.rotation.x=.08*spin
  }
  for(let [l,k,s] of legs){
- l.rotation.set(-1.51*kneel,0,s*.026);k.rotation.x=3.08*kneel
+ l.rotation.set(0,0,s*.026);k.rotation.x=0
  if(a){l.rotation.z=s*(.17+.055*f);l.rotation.x=-.23+s*.23*f;k.rotation.x=.35-.25*s*f}
  if(m===6){l.rotation.z=s*(.18+spin*(.91+.33*f));l.rotation.x=s*.7*b*spin;k.rotation.x=.74*(1+s*f)*spin}
  }
  for(let [u,e,s] of arms){
  u.rotation.set(-.06,0,s*.12);e.rotation.set(-.1,0,0)
  if(m===0||m===8)u.rotation.x=0
- if(m===1){let h=ease(t/.5)-ease((t-4.86)/.4);u.rotation.x=-h*.96+.51*bend;u.rotation.z=-s*.15*h;e.rotation.x=-h*(.65+.16*bend);e.rotation.z=-s*.55*h}
  if(m===2){u.rotation.x=-1.2+s*.84*f;u.rotation.z=s*.65;e.rotation.x=-.95-.55*b}
  if(m===5){let v=(1+s*f)/2;u.rotation.z=s*(.55+1.95*v);e.rotation.z=-s*1.55*(1-v);e.rotation.x=-.65*(1-v)}
  if(m===6){u.rotation.z=s*(.79+1.44*spin);e.rotation.z=s*1.49*spin;u.rotation.x=-.39*(1-spin)}
@@ -216,6 +291,7 @@ function frame(now){
  u.rotation.z=s*v([2.98,1.52,.62,2.25]);u.rotation.x=-.3;e.rotation.z=s*v([1.7,1.6,-2.12,1.82]);e.rotation.x=-.66}
  }
 
+ if(m===1)keunjeol(t)
  if(m===3){
  let j=(t+.02)%1.55,h=ease(t/.55)
  hip.position.y-=1.26*h;body.rotation.x=.81*h;head.rotation.x=-.82*h
