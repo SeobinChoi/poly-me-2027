@@ -114,8 +114,11 @@ for(let s of [-1,1]){
  patch(ears,0xf098a2,.072,[[s*.293,.855],[s*.16,.655],[s*.33,.66]])
  for(let j=-1;j<=1;j++)box(ears,0x312530,s*.33,.216+j*.047,.325,.29,.012,.011).rotation.z=s*j*.16
 }
-ball(ears,0xd67776,0,.224,.396,.049,.029,.029)
-for(let i=0;i<25;i++)ball(tail,i>20?white:fur,.65*sin(i*.118),i*.045,-i*.035,.084,.092,.084)
+ball(ears,0xd67776,0,.224,.353,.049,.029,.029)
+for(let i=0;i<30;i++){
+ const u=i/29
+ ball(tail,i>25?white:fur,.67*sin(u*2.14),-.42*sin(u*1.7),-.07-.27*sin(u*4.4)+.54*u,.103,.102,.111)
+}
 const labels=['30° 인사','세배','춤','고양이','헬리콥터','디스코','비보잉','보깅','90° 인사','그랜절']
 const paths=['M22 12a3 3 0 1 0 0-.1M7 28l5-14 7 1 5 9M11 18l6 9','M24 19a3 3 0 1 0 0-.1M4 27h10l-6-9 6-5 5 5-2 8h10','M16 7a3 3 0 1 0 0-.1M4 9l5 7 7-3 6 4 6-7M16 13v8l-7 7m7-7 8 2v6','M5 13V5l7 5h8l7-5v14Q25 28 16 28T5 19ZM11 16v1m10-1v1m-6 4h2M2 19h5m18 0h5','M3 7h22m-11 0v5M4 22V13h13q6 0 7 9H4m6 0v4m-5 0h16m1-9 7-5V9M15 13v8','M16 6a11 11 0 1 0 .1 0M16 6c-9 6-6 18 0 22 7-5 8-16 0-22M6 14h20M6 21h20M16 2v4M27 2v6m-3-3h6','M16 25a3 3 0 1 0 .1 0M5 28l3-8 8-1 8 1 3 8M16 19v-6L6 6m10 7 9-2 3-7','M16 15a3 3 0 1 0 .1 0M16 28v-8l-10-3V6h11M16 20l10 2V10h-4']
 paths.push('M5 28l4-14h13m6 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0M11 15l8 11')
@@ -326,6 +329,10 @@ function frame(now){
  cam.position.set(0,1.91+10*sin(tilt),10*cos(tilt));cam.lookAt(0,1.91,0)
  root.rotation.y=yaw
  ears.visible=tail.visible=m===3
+ head.scale.setScalar(.82)
+ for(const [u] of arms)u.scale.setScalar(1)
+ for(const [l,k] of legs){l.scale.setScalar(1);k.shoe.scale.setScalar(1)}
+ shadow.scale.set(.83,.012,.54)
  human.rotation.set(0,0,0);human.position.set(0,0,0);human.scale.setScalar(1)
  hip.position.set(0,1.76,0);hip.rotation.set(0,0,0);body.rotation.set(.012*sin(t*2),0,0);head.rotation.set(.03*sin(t*2),0,0)
  shadow.material.opacity=.14;shadow.position.x=0
@@ -367,16 +374,31 @@ function frame(now){
  if(m===9)grandBow(t)
  if(m===3){
  let j=catVoice.paused?t%11.334:catVoice.currentTime,h=ease(t/.34)
- hip.position.y-=1.26*h;body.rotation.x=.81*h;head.rotation.x=-.82*h
- for(let [l,k,s] of legs){l.rotation.set(-1.49*h,0,s*.26*h);k.rotation.x=2.96*h}
- for(let [u,e,s] of arms){u.rotation.set(-.72*h,0,-s*.17*h);e.rotation.x=-.57*h}
- ears.scale.setScalar(h);tail.scale.setScalar(h);tail.rotation.z=.32*sin(t*6)
+ // Fold the limbs beneath the chest and pivot around the centre of the loaf.
+ hip.position.set(0,1.76-1.185*h,-.61*h)
+ body.rotation.x=1.385*h
+ head.rotation.x=-1.416*h
+ head.scale.setScalar(.82+.19*h)
+ for(const [l,k,s] of legs){
+  l.scale.set(1+.33*h,1-.26*h,1+.23*h)
+  l.rotation.set(-1.025*h,0,s*.19*h)
+  k.rotation.x=2.715*h
+  k.shoe.rotation.x=1.45*h;k.shoe.scale.setScalar(1-.53*h)
+ }
+ for(const [u,e,s] of arms){
+  u.scale.set(1+.18*h,1-.05*h,1+.12*h)
+  u.rotation.set(-1.195*h,0,-s*.085*h)
+  e.rotation.set(1.26*h,0,-s*.38*h)
+  e.palm.rotation.set(-.18*h,0,-s*.72*h)
+ }
+ ears.scale.setScalar(h);tail.scale.setScalar(h);tail.rotation.z=.04*sin(t*4)
+ shadow.scale.z=.54+.46*h
  const cue=catCues.find(([from,to])=>j>=from&&j<to)
  msg.textContent=''
  if(cue){
   const [from,to,turns]=cue
   human.rotation.y=2*pi*turns*ease((j-from)/(to-from))
-  msg.textContent=turns===3?'우이이아이':'으이이이 아이'
+  msg.textContent='OIIA OIIA'
  }
  }
  if(m===4){
