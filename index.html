@@ -484,6 +484,16 @@ header:has(#guestBtn:not([hidden])) b{margin:0}
 #feed p{white-space:pre-wrap;margin:7px 0 0;line-height:1.55}
 #feed time{flex:none}
 #more{width:100%}
+@media(prefers-reduced-motion:no-preference){
+ #guestBtn:not([hidden]):not(.seen){animation:invite 6s .3s infinite ease-in-out;transform-origin:50% 75%}
+ #guestBtn:not([hidden]):hover,#guestBtn:not([hidden]):focus-visible{animation:none}
+}
+@keyframes invite{
+ 0%,14%,100%{transform:none}
+ 2%,7%{transform:translateY(-3px) rotate(-5deg);box-shadow:0 5px 16px #315aff35}
+ 4.5%,9.5%{transform:translateY(-3px) rotate(5deg)}
+ 12%{transform:translateY(-1px) rotate(-2deg)}
+}
 </style>
 <script>
 {
@@ -522,7 +532,14 @@ async function loadList(append=false){
   if(!feed.childElementCount)feed.textContent=''
  }finally{if(id===version)more.disabled=refresh.disabled=false}
 }
-$('guestBtn').onclick=()=>{if(!unlocked)return;board.showModal();board.scrollTop=0;status.textContent='';loadList()}
+function stopInvite(){$('guestBtn').classList.add('seen')}
+try{if(localStorage.getItem('polyme.guestSeen'))stopInvite()}catch{}
+$('guestBtn').onclick=()=>{
+ if(!unlocked)return
+ board.showModal()
+ stopInvite()
+ try{localStorage.setItem('polyme.guestSeen','1')}catch{}
+ board.scrollTop=0;status.textContent='';loadList()}
 $('dismiss').onclick=()=>board.close()
 refresh.onclick=()=>{status.textContent='';loadList()}
 more.onclick=()=>loadList(true)
