@@ -7,7 +7,7 @@ nav{bottom:5%;display:flex;padding:7px;border:1px solid #dae0ed;background:#ffff
 #hint{bottom:calc(5% + clamp(60px,10vh,84px) + 32px);font-size:12px;color:#657088;pointer-events:none}#msg{top:12%;font:900 italic clamp(19px,4vw,34px) Arial;color:#3259ff;letter-spacing:-1px;pointer-events:none}
 @media(max-height:540px){nav{bottom:2%}#hint{display:none}#msg{top:17%}header{padding:8px}}
 </style>
-<header><b>POLY<span>ME</span></b><button id=sound aria-label="소리 끄기"></button><button id=reset aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></header>
+<header><b>POLY<span>ME</span></b><button id=guestBtn hidden aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2h-8l-6 4v-4q-2 0-2-2V6q0-2 2-2zM8 9h8M8 13h5"/></svg>댓글 남기기</button><button id=sound aria-label="소리 끄기"></button><button id=reset aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></header>
 <div id=msg></div><div id=hint>↔ 드래그로 회전　·　두 손가락 또는 휠로 확대</div><nav></nav>
 <script>/*The MIT License
 
@@ -169,7 +169,7 @@ function play(i){
  if(!unlocked)progress()
  Array.from(nav.children).forEach((b,k)=>b.setAttribute('aria-pressed',i===order[k]))
 }
-function menu(){nav.replaceChildren();nav.classList.toggle('open',unlocked);order.slice(0,unlocked?order.length:3).forEach(i=>{let name=labels[i];let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 32 32" stroke-width="2.7"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>play(i);b.classList.toggle('done',done.has(i));nav.append(b)})}
+function menu(){document.getElementById('guestBtn').hidden=!unlocked;nav.replaceChildren();nav.classList.toggle('open',unlocked);order.slice(0,unlocked?order.length:3).forEach(i=>{let name=labels[i];let b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 32 32" stroke-width="2.7"><path d="'+paths[i]+'"/></svg>'+name;b.onclick=()=>play(i);b.classList.toggle('done',done.has(i));nav.append(b)})}
 function progress(){
  hint.textContent='인사 '+done.size+' / 3　·　세 가지 인사를 한 번씩 눌러보세요'
 }
@@ -447,4 +447,99 @@ em{color:#fff68c;font-size:1.18em}
 @media(max-height:540px){nav.open button{width:calc((100vw - 48px)/10);font-size:10px}}
 nav.open button:nth-child(4):not([aria-pressed=true]){background:#eeeaff;color:#5733db}
 @media(max-width:370px){nav.open button{font-size:10px}}
-</style><script>size()</script></html>
+</style><script>size()</script><dialog id="guest" aria-labelledby="guestTitle">
+ <div class="bar"><h2 id="guestTitle">댓글 남기기</h2><button type=button id="dismiss" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg></button></div>
+ <form id="post">
+  <label>이름<input name="author" placeholder="닉네임도 좋아요" maxlength="20" autocomplete="off" required></label>
+  <label>내용<textarea name="body" placeholder="한마디 남겨주세요" rows="3" maxlength="300" required></textarea></label>
+  <div class="bar"><small>이름과 내용은 모두에게 공개돼요.</small><button type="submit">등록</button></div>
+  <div id="feedback" role="status"></div>
+ </form>
+ <div class="bar"><h3>모두의 댓글</h3><button id="reloadList">새로고침</button></div>
+ <div id="feed"></div><button id="more" hidden>이전 댓글 더 보기</button>
+</dialog>
+<style>
+[hidden]{display:none!important}
+#guestBtn,dialog button{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;border-radius:14px;font:bold 14px sans-serif;padding:0 13px}
+#guestBtn{margin-right:auto;color:#284bef;border-color:#cad5ff}
+header:has(#guestBtn:not([hidden])) b{margin:0}
+@media(max-width:390px){header{gap:6px}header b{font-size:20px}#guestBtn{font-size:13px;padding:0 8px}}
+@media(max-width:329px){header:has(#guestBtn:not([hidden])) b{display:none}}
+#guest{user-select:text;width:min(440px,94vw);max-height:88dvh;border:0;border-radius:24px;padding:20px 22px;color:#151926;box-shadow:0 15px 60px #18235242;overscroll-behavior:contain}
+#guest::backdrop{background:#14234266;backdrop-filter:blur(5px)}
+#guest .bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#guest h2,#guest h3{margin:0;font-size:21px;letter-spacing:-.7px}
+#guest h3{font-size:16px}
+#guest label{display:block;font:bold 14px sans-serif;margin:12px 0}
+#guest input,#guest textarea{display:block;width:100%;border:1px solid #dbe0ee;background:#f6f8fd;border-radius:12px;padding:11px;margin-top:6px;font:16px/1.4 sans-serif;color:inherit;resize:vertical}
+#guest input:focus,#guest textarea:focus{outline:2px solid #315aff}
+#guest button:disabled{opacity:.5;cursor:wait}
+#guest button[type=submit]{background:#315aff;color:white;padding:0 20px;flex:none}
+#dismiss{width:38px;padding:0;border:none}
+#guest small,#guest time,#feed{font-size:12px;color:#596582}
+#feedback{font-size:13px;color:#324fbf;margin:8px 0}
+#post{border-bottom:1px solid #e4e9f5;margin-bottom:12px;padding-bottom:10px}
+#reloadList{border:none;color:#315aff;font-size:13px;padding:0 4px}
+#feed article{border-top:1px solid #edf0f7;padding:14px 0;color:#171b28;font-size:14px;overflow-wrap:anywhere}
+#feed p{white-space:pre-wrap;margin:7px 0 0;line-height:1.55}
+#feed time{flex:none}
+#more{width:100%}
+</style>
+<script>
+{
+const endpoint='https://bpxonrhgqwigbtwtggam.supabase.co/rest/v1/polyme_comments',key='sb_publishable_NGXEmX2J2XfhVuz910APmQ_9xBlRY0s'
+const $=id=>document.getElementById(id)
+const board=$('guest'),form=$('post'),feed=$('feed'),status=$('feedback'),more=$('more'),refresh=$('reloadList')
+const format=new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short'})
+let cursor=null,version=0
+async function request(query,post){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000)
+ try{
+  const res=await fetch(endpoint+query,{signal:ctl.signal,cache:'no-store',headers:{apikey:key,...(post?{'Content-Type':'application/json',Prefer:'return=minimal'}:{})},method:post?'POST':'GET',body:post?JSON.stringify(post):undefined})
+  if(!res.ok)throw new Error(String(res.status))
+  if(!post)return await res.json()
+ }finally{clearTimeout(timer)}
+}
+function row(item){
+ const a=document.createElement('article'),bar=document.createElement('div'),name=document.createElement('span'),time=document.createElement('time'),p=document.createElement('p')
+ bar.className='bar';name.textContent=item.author;name.style.fontWeight='bold'
+ time.textContent=format.format(new Date(item.created_at));p.textContent=item.body
+ bar.append(name,time);a.append(bar,p);return a
+}
+async function loadList(append=false){
+ const id=++version
+ more.disabled=refresh.disabled=true
+ if(!feed.childElementCount)feed.textContent='불러오는 중…'
+ try{
+  const rows=await request('?select=id,author,body,created_at&order=id.desc&limit=21'+(append?'&id=lt.'+cursor:''))
+  if(id!==version)return
+  if(!append)feed.replaceChildren()
+  for(const item of rows.slice(0,20)){feed.append(row(item));cursor=item.id}
+  more.hidden=rows.length<=20
+  if(!feed.childElementCount)feed.textContent='첫 댓글을 남겨보세요.'
+ }catch{
+  if(id===version)status.textContent='댓글을 불러오지 못했어요. 새로고침을 눌러주세요.'
+  if(!feed.childElementCount)feed.textContent=''
+ }finally{if(id===version)more.disabled=refresh.disabled=false}
+}
+$('guestBtn').onclick=()=>{if(!unlocked)return;board.showModal();board.scrollTop=0;status.textContent='';loadList()}
+$('dismiss').onclick=()=>board.close()
+refresh.onclick=()=>{status.textContent='';loadList()}
+more.onclick=()=>loadList(true)
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const send=form.querySelector('button'),author=form.elements.author.value.trim(),body=form.elements.body.value.trim()
+ if(!unlocked||send.disabled)return
+ if(!author||!body){status.textContent='이름과 내용을 모두 입력해주세요.';return}
+ send.disabled=true;status.textContent='등록 중…'
+ try{
+  await request('',{author,body})
+  form.elements.body.value=''
+  status.textContent='댓글을 등록했어요.'
+  await loadList()
+ }catch(err){status.textContent=err.message==='429'?'잠시 후 다시 등록해주세요.':'등록을 확인하지 못했어요. 새로고침 후 다시 시도해주세요.'}
+ finally{send.disabled=false}
+}
+}
+</script>
+</html>
